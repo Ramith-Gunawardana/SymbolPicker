@@ -7,6 +7,21 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
+enum Theme: String, CaseIterable {
+    case system, light, dark
+
+    static let key = "theme"
+
+    /// Nil follows the system setting.
+    var appearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
 enum ViewSettings {
     static let symbolSizeKey = "symbolSize"
     static let defaultSymbolSize = 21.0
@@ -20,6 +35,7 @@ struct SettingsView: View {
     let recordShortcut: () -> Void
     let showGuide: () -> Void
 
+    @AppStorage(Theme.key) private var theme = Theme.system
     @AppStorage(ViewSettings.groupKey) private var isGrouped = true
     @AppStorage(ViewSettings.symbolSizeKey) private var symbolSize = ViewSettings.defaultSymbolSize
     @AppStorage(ViewSettings.previewSizeKey) private var previewSize = ViewSettings.defaultPreviewSize
@@ -28,6 +44,11 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("View") {
+                Picker("Theme", selection: $theme) {
+                    Text("System").tag(Theme.system)
+                    Text("Light").tag(Theme.light)
+                    Text("Dark").tag(Theme.dark)
+                }
                 Picker("Show symbols", selection: $isGrouped) {
                     Text("By category").tag(true)
                     Text("All together").tag(false)

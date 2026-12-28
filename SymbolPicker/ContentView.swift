@@ -11,8 +11,10 @@ struct ContentView: View {
     let copy: (SavedSymbol) -> Void
     let requestPermission: () -> Void
     let recordShortcut: () -> Void
+    let applyTheme: () -> Void
 
     @State private var jumpTarget: String?
+    @AppStorage(Theme.key) private var theme = Theme.system
     @AppStorage(ViewSettings.groupKey) private var isGrouped = true
 
     var body: some View {
@@ -36,6 +38,7 @@ struct ContentView: View {
             if model.needsPermission, model.mode != .guide { permissionBar }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onChange(of: theme) { applyTheme() }
     }
 
     private var toolbar: some View {

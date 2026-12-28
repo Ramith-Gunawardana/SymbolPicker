@@ -42,7 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             recordShortcut: { [weak self] in
                 self?.panel?.makeKey()
                 self?.hotKey.startRecording()
-            })
+            },
+            applyTheme: { [weak self] in self?.panel?.applyTheme() })
         let panel = PickerPanel(content: view)
         panel.onLoseFocus = { [weak self] in self?.hotKey.stopRecording() }
         self.panel = panel

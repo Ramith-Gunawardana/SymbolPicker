@@ -26,6 +26,13 @@ final class PickerPanel: NSPanel {
         contentMinSize = NSSize(width: 360, height: 360)
         center()
         setFrameAutosaveName("PickerPanel")
+        applyTheme()
+    }
+
+    /// Set on the panel only, so the menu bar icon keeps matching the menu bar.
+    func applyTheme() {
+        let saved = UserDefaults.standard.string(forKey: Theme.key)
+        appearance = saved.flatMap(Theme.init(rawValue:))?.appearance
     }
 
     /// Called when the panel closes or keyboard focus moves elsewhere.
