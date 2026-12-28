@@ -60,6 +60,20 @@ nonisolated enum FontCatalog {
         return result
     }
 
+    /// A few characters that show what the font looks like.
+    static func sample(family: String) -> String {
+        let font = font(family: family, size: 16)
+        let text = "AaBbCc"
+        let characters = CTFontCopyCharacterSet(font) as CharacterSet
+        if text.unicodeScalars.allSatisfy(characters.contains) { return text }
+
+        // Other fonts: use their largest category, skipping accents and the space at U+F020.
+        let codes = sections(for: font).max { $0.codes.count < $1.codes.count }?.codes ?? []
+        return codes.filter { code in
+            code != 0xF020 && Unicode.Scalar(code)?.properties.generalCategory != .nonspacingMark
+        }.prefix(5).map(string(for:)).joined()
+    }
+
     private static func isVisible(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.properties.generalCategory {
         case .control, .format, .surrogate, .spaceSeparator, .lineSeparator, .paragraphSeparator: false

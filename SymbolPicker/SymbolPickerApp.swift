@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import Carbon
 import SwiftUI
 
 @main
@@ -25,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let openedAtLogin = Self.wasOpenedAtLogin
         let view = ContentView(
             model: model,
             hotKey: hotKey,
@@ -53,7 +55,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         statusItem = item
 
-        showPanel()
+        // At login, wait in the menu bar instead of covering the screen.
+        if !openedAtLogin { showPanel() }
+    }
+
+    private static var wasOpenedAtLogin: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+            == OSType(keyAELaunchedAsLogInItem)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

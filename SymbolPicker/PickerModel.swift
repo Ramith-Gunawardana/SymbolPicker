@@ -31,6 +31,7 @@ final class PickerModel {
 
     @ObservationIgnored var onInsert: (SavedSymbol) -> Void = { _ in }
     @ObservationIgnored private var allSections: [SymbolSection] = []
+    @ObservationIgnored private var samples: [String: String] = [:]
     @ObservationIgnored private var loadedFamily: String?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -53,6 +54,13 @@ final class PickerModel {
     func reloadFamilies() {
         families = FontCatalog.families()
         if !families.contains(family), let fallback = families.first { select(family: fallback) }
+    }
+
+    func sample(for family: String) -> String {
+        if let sample = samples[family] { return sample }
+        let sample = FontCatalog.sample(family: family)
+        samples[family] = sample
+        return sample
     }
 
     func select(family newFamily: String) {
