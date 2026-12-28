@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.hotKey.startRecording()
             })
         let panel = PickerPanel(content: view)
-        panel.onClose = { [weak self] in self?.hotKey.stopRecording() }
+        panel.onLoseFocus = { [weak self] in self?.hotKey.stopRecording() }
         self.panel = panel
 
         inserter.releaseFocus = { [weak panel] in await panel?.releaseFocus() }

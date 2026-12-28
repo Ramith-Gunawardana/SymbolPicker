@@ -23,7 +23,14 @@ final class PickerModel {
     private(set) var recents: [SavedSymbol]
     private(set) var favourites: [SavedSymbol]
 
-    var mode: Mode = .symbols { didSet { if mode != oldValue { query = "" } } }
+    var mode: Mode = .symbols {
+        didSet {
+            guard mode != oldValue else { return }
+            query = ""
+            // Clearing the query outside symbols mode does not refresh the grid, so do it on return.
+            if mode == .symbols { refresh() }
+        }
+    }
     var query = "" { didSet { if query != oldValue, mode == .symbols { refresh(delay: true) } } }
     var hovered: SavedSymbol?
     var message: String?

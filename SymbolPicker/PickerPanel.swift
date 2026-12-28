@@ -28,7 +28,8 @@ final class PickerPanel: NSPanel {
         setFrameAutosaveName("PickerPanel")
     }
 
-    var onClose: () -> Void = {}
+    /// Called when the panel closes or keyboard focus moves elsewhere.
+    var onLoseFocus: () -> Void = {}
 
     override var canBecomeKey: Bool { true }
 
@@ -36,7 +37,12 @@ final class PickerPanel: NSPanel {
 
     override func close() {
         super.close()
-        onClose()
+        onLoseFocus()
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        onLoseFocus()
     }
 
     /// Returns keyboard focus to the active app if the search field had taken it.
