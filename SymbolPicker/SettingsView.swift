@@ -3,6 +3,7 @@
 //  SymbolPicker
 //
 
+import AppKit
 import ServiceManagement
 import SwiftUI
 
@@ -51,9 +52,30 @@ struct SettingsView: View {
                 }
                 Button("Quit Symbol Picker") { NSApp.terminate(nil) }
             }
+            Section("About") { AboutRow() }
         }
         .formStyle(.grouped)
         .onDisappear { hotKey.stopRecording() }
+    }
+}
+
+private struct AboutRow: View {
+    private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Symbol Picker").font(.headline)
+                if let version { Text("Version \(version)").foregroundStyle(.secondary) }
+                Text("Insert symbols from any font into any app.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

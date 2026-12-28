@@ -50,7 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotKey.start()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "character.cursor.ibeam", accessibilityDescription: "Symbol Picker")
+        item.button?.image = NSImage(named: "MenuBarIcon")
+        item.button?.setAccessibilityLabel("Symbol Picker")
         item.button?.target = self
         item.button?.action = #selector(statusItemClicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
