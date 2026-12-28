@@ -18,6 +18,7 @@ enum ViewSettings {
 struct SettingsView: View {
     let hotKey: HotKey
     let recordShortcut: () -> Void
+    let showGuide: () -> Void
 
     @AppStorage(ViewSettings.groupKey) private var isGrouped = true
     @AppStorage(ViewSettings.symbolSizeKey) private var symbolSize = ViewSettings.defaultSymbolSize
@@ -49,6 +50,9 @@ struct SettingsView: View {
                 }
                 if hotKey.failed {
                     Text("macOS did not accept this shortcut. Choose another.").foregroundStyle(.red)
+                }
+                LabeledContent("Setup and user guide") {
+                    Button("Open", action: showGuide)
                 }
                 Button("Quit Symbol Picker") { NSApp.terminate(nil) }
             }

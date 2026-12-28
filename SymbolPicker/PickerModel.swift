@@ -14,7 +14,7 @@ struct SavedSymbol: Codable, Hashable, Identifiable {
 
 @Observable
 final class PickerModel {
-    enum Mode { case symbols, fonts, settings }
+    enum Mode { case symbols, fonts, settings, guide }
 
     private(set) var families: [String] = []
     private(set) var family: String
@@ -27,6 +27,7 @@ final class PickerModel {
         didSet {
             guard mode != oldValue else { return }
             query = ""
+            if oldValue == .guide { defaults.set(true, forKey: "hasSeenGuide") }
             // Clearing the query outside symbols mode does not refresh the grid, so do it on return.
             if mode == .symbols { refresh() }
         }
@@ -53,6 +54,7 @@ final class PickerModel {
         favourites = Self.load("favourites")
         reloadFamilies()
         refresh()
+        if !defaults.bool(forKey: "hasSeenGuide") { mode = .guide }
     }
 
     var filteredFamilies: [String] {

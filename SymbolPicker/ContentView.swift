@@ -28,9 +28,12 @@ struct ContentView: View {
             case .fonts:
                 FontList(model: model)
             case .settings:
-                SettingsView(hotKey: hotKey, recordShortcut: recordShortcut)
+                SettingsView(hotKey: hotKey, recordShortcut: recordShortcut, showGuide: { model.mode = .guide })
+            case .guide:
+                GuideView(shortcut: hotKey.shortcut.label, requestPermission: requestPermission,
+                          done: { model.mode = .symbols })
             }
-            if model.needsPermission { permissionBar }
+            if model.needsPermission, model.mode != .guide { permissionBar }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
@@ -48,6 +51,7 @@ struct ContentView: View {
                     }
                 }
                 .help("Choose a font")
+                .disabled(model.mode == .guide)
 
                 Menu("Jump to") {
                     ForEach(model.sections) { section in
@@ -65,7 +69,7 @@ struct ContentView: View {
                 .help("Settings")
                 .accessibilityLabel("Settings")
             }
-            if model.mode != .settings {
+            if model.mode == .symbols || model.mode == .fonts {
                 TextField(model.mode == .fonts ? "Search fonts" : "Search by name or code, such as arrow or 2192",
                           text: $model.query)
                     .textFieldStyle(.roundedBorder)
