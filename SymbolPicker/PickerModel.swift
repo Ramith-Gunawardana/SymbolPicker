@@ -35,6 +35,8 @@ final class PickerModel {
     var hovered: SavedSymbol?
     var message: String?
     var needsPermission = false
+    /// The app that needs permission, or nil when no app has been allowed yet.
+    var blockedApp: String?
 
     @ObservationIgnored var onInsert: (SavedSymbol) -> Void = { _ in }
     @ObservationIgnored private var allSections: [SymbolSection] = []

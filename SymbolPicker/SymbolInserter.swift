@@ -14,27 +14,15 @@ final class SymbolInserter {
     /// Called before pasting so the panel can hand keyboard focus back to the active app.
     var releaseFocus: () async -> Void = {}
 
-    private var queue: [SavedSymbol] = []
+    private var queue: [(symbol: SavedSymbol, app: NSRunningApplication)] = []
     private var isRunning = false
-
-    var isTrusted: Bool { AXIsProcessTrusted() }
-
-    func requestPermission() {
-        // Literal value of kAXTrustedCheckOptionPrompt, which is not concurrency-safe to reference.
-        // This adds the app to the Accessibility list, but macOS may show its prompt only once,
-        // so open the settings page as well.
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
-        }
-    }
 
     func copy(_ symbol: SavedSymbol) {
         write(symbol, size: fallbackSize, transient: false)
     }
 
-    func insert(_ symbol: SavedSymbol) {
-        queue.append(symbol)
+    func insert(_ symbol: SavedSymbol, into app: NSRunningApplication) {
+        queue.append((symbol, app))
         guard !isRunning else { return }
         isRunning = true
         Task {
@@ -51,11 +39,11 @@ final class SymbolInserter {
         // Symbols clicked in quick succession are pasted one at a time.
         while !queue.isEmpty {
             while !queue.isEmpty {
-                let symbol = queue.removeFirst()
+                let (symbol, app) = queue.removeFirst()
                 await releaseFocus()
-                write(symbol, size: fontSizeAtCursor() ?? fallbackSize, transient: true)
+                write(symbol, size: fontSizeAtCursor(in: app) ?? fallbackSize, transient: true)
                 ourChange = pasteboard.changeCount
-                sendPaste()
+                AppControl.paste(into: app)
                 try? await Task.sleep(for: .milliseconds(150))
             }
             // Slow apps read the clipboard late, so leave the symbol there a little longer.
@@ -102,22 +90,12 @@ final class SymbolInserter {
         }
     }
 
-    private func sendPaste() {
-        let source = CGEventSource(stateID: .privateState)
-        let vKey: CGKeyCode = 9
-        for keyDown in [true, false] {
-            let event = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: keyDown)
-            event?.flags = .maskCommand
-            event?.post(tap: .cghidEventTap)
-        }
-    }
-
     /// The font size just before the cursor, for apps that expose it to accessibility.
-    private func fontSizeAtCursor() -> CGFloat? {
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.2)
+    private func fontSizeAtCursor(in app: NSRunningApplication) -> CGFloat? {
+        let target = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(target, 0.2)
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &value) == .success,
+        guard AXUIElementCopyAttributeValue(target, kAXFocusedUIElementAttribute as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         let element = value as! AXUIElement
         AXUIElementSetMessagingTimeout(element, 0.2)

@@ -25,6 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PickerPanel?
     private var statusItem: NSStatusItem?
     private var permissionTask: Task<Void, Never>?
+    private var blockedApp: NSRunningApplication?
+
+    private static let settingsLink = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let openedAtLogin = Self.wasOpenedAtLogin
@@ -74,35 +77,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func insert(_ symbol: SavedSymbol) {
-        guard inserter.isTrusted else {
+        // The panel never becomes the active app, so this is the app being typed in.
+        guard let app = NSWorkspace.shared.frontmostApplication, app != .current else {
             inserter.copy(symbol)
+            model.message = "Copied. Press ⌘V to paste."
+            return
+        }
+        guard AppControl.canControl(app) else {
+            inserter.copy(symbol)
+            blockedApp = app
+            model.blockedApp = app.localizedName
             model.needsPermission = true
             model.message = "Copied. Press ⌘V to paste."
             return
         }
-        model.needsPermission = false
-        model.message = nil
-        inserter.insert(symbol)
+        clearPermissionRequest()
+        inserter.insert(symbol, into: app)
     }
 
     private func requestPermission() {
-        inserter.requestPermission()
+        let app = blockedApp
+        AppControl.requestAccess(to: app?.bundleIdentifier)
+        // macOS may show its prompt only once, so open the settings page as well.
+        if let url = URL(string: Self.settingsLink) { NSWorkspace.shared.open(url) }
+
         // macOS does not announce the change, so check until access is granted.
         permissionTask?.cancel()
         permissionTask = Task {
-            while !inserter.isTrusted {
+            while !(app.map(AppControl.canControl) ?? AppControl.hasAnyAccess) {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
             }
-            model.needsPermission = false
-            model.message = nil
+            clearPermissionRequest()
         }
+    }
+
+    private func clearPermissionRequest() {
+        permissionTask?.cancel()
+        blockedApp = nil
+        model.blockedApp = nil
+        model.needsPermission = false
+        model.message = nil
     }
 
     private func showPanel() {
         model.reloadFamilies()
-        model.message = nil
-        model.needsPermission = !inserter.isTrusted
+        clearPermissionRequest()
+        model.needsPermission = !AppControl.hasAnyAccess
         panel?.orderFrontRegardless()
     }
 

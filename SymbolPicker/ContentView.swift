@@ -86,7 +86,7 @@ struct ContentView: View {
 
     private var permissionBar: some View {
         HStack {
-            Text("To type into other apps, allow Symbol Picker in Accessibility settings.")
+            Text("Allow Symbol Picker to control \(model.blockedApp ?? "the apps you use") so it can insert symbols there.")
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
             Button("Allow…", action: requestPermission)
