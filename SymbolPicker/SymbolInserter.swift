@@ -21,7 +21,12 @@ final class SymbolInserter {
 
     func requestPermission() {
         // Literal value of kAXTrustedCheckOptionPrompt, which is not concurrency-safe to reference.
+        // This adds the app to the Accessibility list, but macOS may show its prompt only once,
+        // so open the settings page as well.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     func copy(_ symbol: SavedSymbol) {

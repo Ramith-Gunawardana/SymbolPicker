@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let inserter = SymbolInserter()
     private var panel: PickerPanel?
     private var statusItem: NSStatusItem?
+    private var permissionTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let openedAtLogin = Self.wasOpenedAtLogin
@@ -34,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.inserter.copy(symbol)
                 self?.model.message = "Copied"
             },
-            requestPermission: { [weak self] in self?.inserter.requestPermission() },
+            requestPermission: { [weak self] in self?.requestPermission() },
             recordShortcut: { [weak self] in
                 self?.panel?.makeKey()
                 self?.hotKey.startRecording()
@@ -81,6 +82,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.needsPermission = false
         model.message = nil
         inserter.insert(symbol)
+    }
+
+    private func requestPermission() {
+        inserter.requestPermission()
+        // macOS does not announce the change, so check until access is granted.
+        permissionTask?.cancel()
+        permissionTask = Task {
+            while !inserter.isTrusted {
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+            }
+            model.needsPermission = false
+            model.message = nil
+        }
     }
 
     private func showPanel() {
